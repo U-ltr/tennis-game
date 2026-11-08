@@ -187,7 +187,7 @@ rules are tested without any of them.
 uv run ruff check .          # linter
 uv run ruff format --check . # formatter
 uv run mypy                  # strict type checking of src, tests and scripts
-uv run pytest                # 137 tests
+uv run pytest                # unit, integration and end-to-end tests
 ```
 
 GitHub Actions runs the same four commands on every push and pull request
