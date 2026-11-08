@@ -35,6 +35,10 @@ def test_a_game_in_the_cli(capsys: pytest.CaptureFixture[str]) -> None:
     assert "1 turns" in out
     assert "#1 You play steady" in out
 
+    code, out, _ = run(capsys, "history", "-p", "nik", "--match", "1", "--last", "1")
+    assert code == 0
+    assert "#1 You play steady" in out
+
     code, out, _ = run(capsys, "matches", "-p", "nik")
     assert "#1" in out
     assert "in progress" in out

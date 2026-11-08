@@ -14,12 +14,12 @@ from tennis_game.errors import (
     NoActiveMatchError,
     PlayerNotFoundError,
 )
-from tennis_game.rules import Action, Phase, Side
+from tennis_game.rules import Action, MatchFormat, Phase, Side
 from tennis_game.score import Pair
 from tennis_game.service import GameService
 from tennis_game.simulation import choose_action
 from tennis_game.storage import GameStorage, MatchStatus
-from tennis_game.strategies import SmartStrategy
+from tennis_game.strategies import AggressiveStrategy, SmartStrategy
 
 
 def test_starting_a_match_creates_the_player(service: GameService) -> None:
@@ -131,6 +131,20 @@ def test_a_changed_history_is_detected(service: GameService, db_path: Path) -> N
 
     with pytest.raises(CorruptedHistoryError, match="at turn 2"):
         service.current_match("nik")
+
+
+def test_a_match_keeps_its_format_after_a_restart(storage: GameStorage) -> None:
+    short = MatchFormat(games_to_win=1, tiebreak_points=3)
+    assert GameService(storage, fmt=short).start_match("nik").match.fmt == short
+    # A service with the default format still restores the match with the saved one.
+    assert GameService(storage).current_match("nik").state.fmt == short
+
+
+def test_the_computer_strategy_can_be_replaced(storage: GameStorage) -> None:
+    service = GameService(storage, opponent=AggressiveStrategy())
+    service.start_match("nik")
+    view = service.act("nik", Action.STEADY)
+    assert view.history[0].turn.computer_tactic is Action.ATTACK
 
 
 def test_a_telegram_user_always_gets_the_same_player(service: GameService) -> None:

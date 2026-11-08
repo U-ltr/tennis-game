@@ -13,7 +13,7 @@ from dataclasses import dataclass, field, replace
 from typing import Protocol
 
 from tennis_game import rules
-from tennis_game.errors import ActionNotAllowedError, MatchFinishedError, NotEnoughStaminaError
+from tennis_game.errors import ActionNotAllowedError, NotEnoughStaminaError
 from tennis_game.rules import Action, MatchFormat, Phase, Side
 from tennis_game.score import Pair, Score
 
@@ -93,8 +93,6 @@ def apply_action(
     state: MatchState, action: Action, rng: RandomSource, opponent: Strategy
 ) -> tuple[MatchState, Turn]:
     """Apply one player action and return the new state. The old state never changes."""
-    if state.phase is Phase.FINISHED:
-        raise MatchFinishedError()
     if action not in rules.ALLOWED_ACTIONS[state.phase]:
         raise ActionNotAllowedError(action, state.phase)
     if action is Action.RESIGN:
@@ -166,19 +164,13 @@ class Game:
         self.turns: list[Turn] = []
 
     @classmethod
-    def replay(
-        cls,
-        seed: int,
-        actions: Iterable[Action],
-        opponent: Strategy,
-        fmt: MatchFormat | None = None,
-    ) -> Game:
+    def replay(cls, seed: int, actions: Iterable[Action], opponent: Strategy) -> Game:
         """Rebuild a match from its seed and the player's actions.
 
         The same seed and actions always give the same match. That is why the
         database keeps only the actions and can still restore the whole state.
         """
-        game = cls(seed, opponent, fmt)
+        game = cls(seed, opponent)
         for action in actions:
             game.play(action)
         return game

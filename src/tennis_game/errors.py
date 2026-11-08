@@ -40,11 +40,6 @@ class MatchNotFoundError(GameError):
         super().__init__(f"Match #{match_id} not found for this player.")
 
 
-class MatchFinishedError(GameError):
-    def __init__(self) -> None:
-        super().__init__("The match is over.")
-
-
 _PHASE_HINTS = {
     Phase.POINT: "you can only rest at a changeover",
     Phase.CHANGEOVER: "it's a changeover, rest first",

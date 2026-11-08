@@ -34,9 +34,8 @@ def make_state(
     stamina: tuple[int, int] = (100, 100),
     first_server: Side = Side.PLAYER,
     phase: Phase = Phase.POINT,
-    fmt: MatchFormat | None = None,
 ) -> MatchState:
-    fmt = fmt or MatchFormat()
+    fmt = MatchFormat()
     return MatchState(
         fmt=fmt,
         first_server=first_server,

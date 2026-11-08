@@ -98,9 +98,8 @@ class GameStorage:
     Use it in a `with` block so the connection is always closed.
     """
 
-    def __init__(self, path: Path | str, timeout: float = 5.0) -> None:
-        if str(path) != ":memory:":
-            Path(path).parent.mkdir(parents=True, exist_ok=True)
+    def __init__(self, path: Path, timeout: float = 5.0) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
         # isolation_level=None switches off the implicit transactions of the
         # sqlite3 module; transaction() below opens them explicitly. The timeout
         # is how long to wait when another process holds the write lock.

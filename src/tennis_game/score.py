@@ -24,10 +24,10 @@ class Pair:
     def of(self, side: Side) -> int:
         return self.player if side is Side.PLAYER else self.computer
 
-    def add(self, side: Side, amount: int = 1) -> Pair:
+    def plus_one(self, side: Side) -> Pair:
         if side is Side.PLAYER:
-            return Pair(self.player + amount, self.computer)
-        return Pair(self.player, self.computer + amount)
+            return Pair(self.player + 1, self.computer)
+        return Pair(self.player, self.computer + 1)
 
 
 @dataclass(frozen=True)
@@ -53,14 +53,14 @@ class Score:
     def point_won_by(self, side: Side) -> Score:
         if self.winner is not None:
             raise ValueError("the set is already finished")
-        points = self.points.add(side)
+        points = self.points.plus_one(side)
         if self._wins(points, side):
             return self._game_won_by(side)
         return replace(self, points=points)
 
     def is_big_point(self) -> bool:
         """True when the next point can win the game (or the tiebreak) for either side."""
-        return any(self._wins(self.points.add(side), side) for side in Side)
+        return any(self._wins(self.points.plus_one(side), side) for side in Side)
 
     def points_text(self) -> str:
         """Points of the current game, the player's first: '30-15', '40-40', 'AD-40'."""
@@ -78,7 +78,7 @@ class Score:
         return points.of(side) >= self.points_to_win and lead >= 2
 
     def _game_won_by(self, side: Side) -> Score:
-        games = self.games.add(side)
+        games = self.games.plus_one(side)
         lead = games.of(side) - games.of(side.other)
         # Winning the tiebreak counts as winning a game and always ends the set.
         set_won = self.in_tiebreak or (games.of(side) >= self.fmt.games_to_win and lead >= 2)

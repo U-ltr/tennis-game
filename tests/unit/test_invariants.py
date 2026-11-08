@@ -41,7 +41,7 @@ def test_any_legal_sequence_keeps_the_rules(seed: int, choices: list[int]) -> No
         if not allowed:
             break
         # Resign only rarely, otherwise most generated matches would be very short.
-        if choice == 0 or allowed == [Action.RESIGN]:
+        if choice == 0:
             action = Action.RESIGN
         else:
             options = [action for action in allowed if action is not Action.RESIGN]

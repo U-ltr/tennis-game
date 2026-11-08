@@ -4,7 +4,7 @@ import pytest
 
 from tennis_game import rules
 from tennis_game.engine import Game, MatchState, apply_action, new_match, win_chance
-from tennis_game.errors import ActionNotAllowedError, MatchFinishedError, NotEnoughStaminaError
+from tennis_game.errors import ActionNotAllowedError, NotEnoughStaminaError
 from tennis_game.rules import Action, Phase, Side
 from tennis_game.score import Pair
 from tennis_game.simulation import play_match
@@ -130,7 +130,7 @@ def test_nothing_is_allowed_after_the_match() -> None:
     finished = play(make_state(), Action.RESIGN)
     assert finished.allowed_actions() == frozenset()
     for action in Action:
-        with pytest.raises(MatchFinishedError):
+        with pytest.raises(ActionNotAllowedError, match="the match is over"):
             play(finished, action)
 
 

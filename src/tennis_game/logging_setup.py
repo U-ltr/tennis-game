@@ -7,20 +7,20 @@ from pathlib import Path
 from typing import Any
 
 
-def configure_logging(level: str, log_file: Path | None, *, console: bool = False) -> None:
+def configure_logging(level: str, log_file: Path, *, console: bool = False) -> None:
     """Send log records to a file and, if asked, to stderr, but never to stdout.
 
     The CLI prints its results to stdout, so logs must go somewhere else.
     """
-    handlers: dict[str, dict[str, Any]] = {}
-    if log_file is not None:
-        log_file.parent.mkdir(parents=True, exist_ok=True)
-        handlers["file"] = {
+    log_file.parent.mkdir(parents=True, exist_ok=True)
+    handlers: dict[str, dict[str, Any]] = {
+        "file": {
             "class": "logging.FileHandler",
             "filename": str(log_file),
             "encoding": "utf-8",
             "formatter": "plain",
-        }
+        },
+    }
     if console:
         handlers["console"] = {
             "class": "logging.StreamHandler",
