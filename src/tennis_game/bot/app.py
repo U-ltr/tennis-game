@@ -40,10 +40,12 @@ async def run(settings: Settings, token: str, session: BaseSession | None = None
     # example when Telegram rejects the token.
     with GameStorage(settings.db_path) as storage:
         async with Bot(token, session=session) as bot:
+            # The first request to Telegram: with a wrong token it fails here,
+            # before anything else is set up.
+            await bot.set_my_commands(COMMANDS)
             storage.init_schema()
             dispatcher = Dispatcher()
             dispatcher.include_router(router)
-            await bot.set_my_commands(COMMANDS)
             logger.info("Bot started, database: %s", settings.db_path)
             # Keyword arguments of start_polling reach the handlers: that is
             # how every handler gets the same `service`.
