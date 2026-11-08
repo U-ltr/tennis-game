@@ -8,6 +8,7 @@ import sys
 
 from aiogram import Bot, Dispatcher
 from aiogram.client.session.aiohttp import AiohttpSession
+from aiogram.client.session.base import BaseSession
 from aiogram.exceptions import TelegramNetworkError, TelegramUnauthorizedError
 from aiogram.types import BotCommand
 from aiogram.utils.token import TokenValidationError
@@ -32,17 +33,21 @@ COMMANDS = [
 ]
 
 
-async def run(settings: Settings, token: str) -> None:
+async def run(settings: Settings, token: str, session: BaseSession | None = None) -> None:
+    """Run the bot until it is stopped. Tests pass their own `session` instead of HTTP."""
+    session = session or AiohttpSession(timeout=HTTP_TIMEOUT_SECONDS)
+    # `async with` closes the HTTP session even when the start fails, for
+    # example when Telegram rejects the token.
     with GameStorage(settings.db_path) as storage:
-        storage.init_schema()
-        bot = Bot(token, session=AiohttpSession(timeout=HTTP_TIMEOUT_SECONDS))
-        dispatcher = Dispatcher()
-        dispatcher.include_router(router)
-        await bot.set_my_commands(COMMANDS)
-        logger.info("Bot started, database: %s", settings.db_path)
-        # Keyword arguments of start_polling reach the handlers: that is how
-        # every handler gets the same `service`.
-        await dispatcher.start_polling(bot, service=GameService(storage))
+        async with Bot(token, session=session) as bot:
+            storage.init_schema()
+            dispatcher = Dispatcher()
+            dispatcher.include_router(router)
+            await bot.set_my_commands(COMMANDS)
+            logger.info("Bot started, database: %s", settings.db_path)
+            # Keyword arguments of start_polling reach the handlers: that is
+            # how every handler gets the same `service`.
+            await dispatcher.start_polling(bot, service=GameService(storage))
 
 
 def main() -> int:
