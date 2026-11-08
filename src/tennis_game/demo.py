@@ -29,7 +29,7 @@ def load_demo_data(service: GameService) -> list[str]:
         games = view.state.score.games
         lines.append(
             f"Demo player {name}: match #{view.match.id}, {len(view.history)} turns, "
-            f"games {games.player}-{games.computer}, {view.match.status}."
+            f"games {games.player}-{games.computer}, {view.match.status.label}."
         )
     return lines
 

@@ -56,6 +56,10 @@ class MatchStatus(StrEnum):
     IN_PROGRESS = "in_progress"
     FINISHED = "finished"
 
+    @property
+    def label(self) -> str:
+        return self.value.replace("_", " ")
+
 
 @dataclass(frozen=True)
 class PlayerRecord:

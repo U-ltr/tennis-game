@@ -103,7 +103,7 @@ def history_lines(view: MatchView, last: int | None = None) -> Iterator[str]:
 
 
 def history_text(view: MatchView, last: int | None = None) -> str:
-    header = f"Match #{view.match.id} ({view.match.status}), {len(view.history)} turns:"
+    header = f"Match #{view.match.id} ({view.match.status.label}), {len(view.history)} turns:"
     lines = list(history_lines(view, last)) or ["No turns yet."]
     return "\n".join([header, *lines])
 

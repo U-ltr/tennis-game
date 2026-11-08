@@ -118,7 +118,7 @@ def test_init_with_demo_data(capsys: pytest.CaptureFixture[str]) -> None:
     assert "Demo player alice" in out
     assert "finished" in out
     assert "Demo player bob" in out
-    assert "in_progress" in out
+    assert "in progress" in out
 
     _, out, _ = run(capsys, "init", "--demo")
     assert "Demo player alice already exists, skipped." in out
