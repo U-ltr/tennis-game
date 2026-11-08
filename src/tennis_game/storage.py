@@ -39,6 +39,9 @@ CREATE TABLE IF NOT EXISTS matches (
 CREATE UNIQUE INDEX IF NOT EXISTS one_active_match_per_player
     ON matches (player_id) WHERE status = 'in_progress';
 
+-- Finds the matches of a player without scanning the whole table.
+CREATE INDEX IF NOT EXISTS matches_by_player ON matches (player_id);
+
 CREATE TABLE IF NOT EXISTS turns (
     match_id        INTEGER NOT NULL REFERENCES matches (id),
     turn_no         INTEGER NOT NULL,

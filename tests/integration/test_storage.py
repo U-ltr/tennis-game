@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -62,6 +63,14 @@ def test_turn_numbers_are_unique_within_a_match(storage: GameStorage) -> None:
     storage.add_turn(match.id, 1, POINT, NOW)
     with pytest.raises(sqlite3.IntegrityError):
         storage.add_turn(match.id, 1, POINT, NOW)
+
+
+def test_a_players_matches_are_found_through_an_index(storage: GameStorage, db_path: Path) -> None:
+    with closing(sqlite3.connect(db_path)) as conn:
+        [plan] = conn.execute(
+            "EXPLAIN QUERY PLAN SELECT * FROM matches WHERE player_id = 1 ORDER BY id"
+        ).fetchall()
+    assert "matches_by_player" in plan[3]  # the fourth column describes the step
 
 
 def test_a_failed_transaction_saves_nothing(storage: GameStorage) -> None:
