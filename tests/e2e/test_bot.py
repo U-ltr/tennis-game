@@ -133,6 +133,16 @@ async def test_message_without_a_user(service: GameService) -> None:
     assert "can't tell who you are" in message.answers[0][0]
 
 
+async def test_a_button_on_an_old_message_does_not_play_a_turn(service: GameService) -> None:
+    message = FakeMessage()
+    await handlers.new_match(as_message(message), service=service)
+    # Telegram doesn't send old messages back: the button press arrives without one.
+    callback = FakeCallback(message=None)
+    await press(callback, Action.STEADY, service)
+    assert callback.answers == ["This message is too old, send /status to continue."]
+    assert service.current_match("nik").history == ()
+
+
 async def test_a_match_started_in_telegram_continues_in_the_cli(
     service: GameService, db_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

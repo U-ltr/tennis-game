@@ -13,7 +13,7 @@ from aiogram.types import CallbackQuery, InaccessibleMessage, Message, User
 from tennis_game import presentation
 from tennis_game.bot.keyboards import NEW_MATCH, ActionCallback, match_keyboard, new_match_keyboard
 from tennis_game.errors import GameError
-from tennis_game.service import GameService, MatchView
+from tennis_game.service import GameService
 
 router = Router(name="tennis")
 
@@ -66,8 +66,9 @@ async def new_match(message: Message, service: GameService) -> None:
 @router.callback_query(F.data == NEW_MATCH)
 @replies_on_game_error
 async def new_match_button(callback: CallbackQuery, service: GameService) -> None:
+    message = _button_message(callback)
     view = service.start_match(_player_name(callback.from_user, service))
-    await _show(callback, presentation.status_text(view), view)
+    await message.edit_text(presentation.status_text(view), reply_markup=match_keyboard(view.state))
     await callback.answer()
 
 
@@ -81,8 +82,9 @@ async def status(message: Message, service: GameService) -> None:
 @router.callback_query(ActionCallback.filter())
 @replies_on_game_error
 async def act(callback: CallbackQuery, callback_data: ActionCallback, service: GameService) -> None:
+    message = _button_message(callback)
     view = service.act(_player_name(callback.from_user, service), callback_data.action)
-    await _show(callback, presentation.act_text(view), view)
+    await message.edit_text(presentation.act_text(view), reply_markup=match_keyboard(view.state))
     await callback.answer()
 
 
@@ -105,9 +107,13 @@ async def unknown(message: Message) -> None:
     await message.answer("Use the buttons, or send /help to see the commands.")
 
 
-async def _show(callback: CallbackQuery, text: str, view: MatchView) -> None:
-    """Edit the message with the buttons, so the chat keeps one live scoreboard."""
+def _button_message(callback: CallbackQuery) -> Message:
+    """The message with the pressed button; the bot edits it as a live scoreboard.
+
+    Handlers call this before the service: if the message can't be edited, the
+    move must not be made either (see the bug story in the README).
+    """
     message = callback.message
     if message is None or isinstance(message, InaccessibleMessage):
         raise GameError("This message is too old, send /status to continue.")
-    await message.edit_text(text, reply_markup=match_keyboard(view.state))
+    return message
