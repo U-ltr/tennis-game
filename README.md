@@ -4,6 +4,9 @@ Python 1 final project, topic 10 (Game Bot). A short tennis set against the
 computer, point by point, in the terminal or in a Telegram bot. Both use the same
 database, so a match can be continued in either of them.
 
+I have played tennis since I was five and I still play every weekend. I wanted to
+understand how a match really works and to see if I could put that into a small game.
+
 ## Rules
 
 The first to 4 games with a two-game lead wins, at 4-4 there is a tiebreak to 7.
@@ -134,6 +137,11 @@ test: `test_a_button_on_an_old_message_does_not_play_a_turn`.
 - if the rules change, old matches can't be replayed
 - the bot works only while it runs on a computer
 - the players rest at the first changeover too, which real rules don't allow
+
+## What I would add
+
+More visuals. Now it looks a bit plain, like playing against a machine one move at a
+time. I like it, but a game for many people would still need a lot of work.
 
 ## Credits
 
