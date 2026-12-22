@@ -1,13 +1,3 @@
-"""Profile the slowest everyday command: listing all matches of a player.
-
-Every match is rebuilt from its seed and saved actions, so `tennis matches`
-replays the whole history of the player. This script fills a temporary
-database with simulated matches and measures that command.
-
-    uv run python scripts/profile_matches.py --matches 1000
-    uv run python scripts/profile_matches.py --matches 1000 --profile
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -29,7 +19,6 @@ NOW = datetime(2026, 11, 8, tzinfo=UTC)
 
 
 def fill_database(storage: GameStorage, matches: int) -> int:
-    """Save `matches` finished matches for one player and return the number of turns."""
     turns = 0
     with storage.transaction():
         player = storage.add_player(PLAYER, NOW)

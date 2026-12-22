@@ -71,7 +71,7 @@ def test_the_match_continues_after_a_restart(db_path: Path) -> None:
         service.act("nik", Action.STEADY)
         before = service.act("nik", Action.ATTACK)
 
-    with GameStorage(db_path) as storage:  # a new connection, like a new run of the program
+    with GameStorage(db_path) as storage:
         after = GameService(storage).current_match("nik")
 
     assert after.state == before.state
@@ -121,7 +121,6 @@ def test_a_changed_history_is_detected(service: GameService, db_path: Path) -> N
     for _ in range(3):
         service.act("nik", Action.STEADY)
 
-    # Someone edits the database by hand and gives point 2 to the other side.
     with sqlite3.connect(db_path) as conn:
         conn.execute(
             "UPDATE turns SET point_winner = CASE point_winner "
@@ -136,7 +135,6 @@ def test_a_changed_history_is_detected(service: GameService, db_path: Path) -> N
 def test_a_match_keeps_its_format_after_a_restart(storage: GameStorage) -> None:
     short = MatchFormat(games_to_win=1, tiebreak_points=3)
     assert GameService(storage, fmt=short).start_match("nik").match.fmt == short
-    # A service with the default format still restores the match with the saved one.
     assert GameService(storage).current_match("nik").state.fmt == short
 
 

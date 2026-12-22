@@ -1,9 +1,3 @@
-"""Telegram handler tests with a stand-in for the Telegram API.
-
-The handlers get fake messages that only record what the bot would send, so the
-tests need neither a network connection nor a token.
-"""
-
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -28,8 +22,6 @@ class FakeUser:
 
 @dataclass
 class FakeMessage:
-    """Records answers and edits instead of sending them to Telegram."""
-
     from_user: FakeUser | None = field(default_factory=FakeUser)
     answers: list[tuple[str, Any]] = field(default_factory=list)
     edits: list[tuple[str, Any]] = field(default_factory=list)
@@ -43,8 +35,6 @@ class FakeMessage:
 
 @dataclass
 class FakeCallback:
-    """A button press. `message` is the message the button belongs to."""
-
     message: FakeMessage | None
     from_user: FakeUser = field(default_factory=FakeUser)
     answers: list[str | None] = field(default_factory=list)
@@ -94,7 +84,7 @@ async def test_a_button_plays_a_point_and_updates_the_scoreboard(service: GameSe
     await press(callback, Action.STEADY, service)
     text, _ = message.edits[-1]
     assert text.startswith("#1 You play steady")
-    assert callback.answers == [None]  # the loading spinner on the button is stopped
+    assert callback.answers == [None]
 
 
 async def test_game_errors_are_answered_instead_of_raised(service: GameService) -> None:
@@ -158,7 +148,6 @@ async def test_message_without_a_user(service: GameService) -> None:
 async def test_a_button_on_an_old_message_does_not_play_a_turn(service: GameService) -> None:
     message = FakeMessage()
     await handlers.new_match(as_message(message), service=service)
-    # Telegram doesn't send old messages back: the button press arrives without one.
     callback = FakeCallback(message=None)
     await press(callback, Action.STEADY, service)
     assert callback.answers == ["This message is too old, send /status to continue."]

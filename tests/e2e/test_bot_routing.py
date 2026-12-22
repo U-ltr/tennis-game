@@ -1,10 +1,3 @@
-"""Updates through the real aiogram dispatcher, with a recording stand-in for the Telegram API.
-
-The other bot tests call the handlers directly. These send whole updates
-through the dispatcher, so they also check the filters, the button data and
-how the service reaches the handlers through the decorator.
-"""
-
 from __future__ import annotations
 
 from collections.abc import AsyncGenerator
@@ -29,8 +22,6 @@ SENT_AT = datetime(2026, 11, 8, 12, 0, tzinfo=UTC)
 
 
 class RecordingSession(BaseSession):
-    """Keeps every request the bot makes and answers it with True."""
-
     def __init__(self) -> None:
         super().__init__()
         self.requests: list[TelegramMethod[Any]] = []
@@ -42,7 +33,7 @@ class RecordingSession(BaseSession):
         if self.press_is_too_old and isinstance(method, AnswerCallbackQuery):
             raise TelegramBadRequest(method=method, message="query is too old")
         self.requests.append(method)
-        return cast(TelegramType, True)  # the handlers don't look at what the API returns
+        return cast(TelegramType, True)
 
     async def stream_content(
         self,
@@ -53,7 +44,7 @@ class RecordingSession(BaseSession):
         raise_for_status: bool = True,
     ) -> AsyncGenerator[bytes, None]:
         raise NotImplementedError
-        yield b""  # makes this function an async generator, like the original
+        yield b""  # makes it a generator
 
     async def close(self) -> None:
         pass
@@ -61,7 +52,6 @@ class RecordingSession(BaseSession):
 
 @pytest.fixture(scope="module")
 def dispatcher() -> Dispatcher:
-    # A router can belong to only one dispatcher, so all tests share this one.
     dispatcher = Dispatcher()
     dispatcher.include_router(router)
     return dispatcher
@@ -126,7 +116,6 @@ async def test_a_button_pressed_while_the_bot_was_off_plays_one_point(
     dispatcher: Dispatcher, bot: Bot, session: RecordingSession, service: GameService
 ) -> None:
     await dispatcher.feed_update(bot, text_update("/new"), service=service)
-    # After a restart the bot gets the old press, but Telegram no longer takes an answer to it.
     session.press_is_too_old = True
     await dispatcher.feed_update(bot, button_update("act:steady"), service=service)
     assert isinstance(session.requests[-1], EditMessageText)

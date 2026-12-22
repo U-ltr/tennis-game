@@ -1,5 +1,3 @@
-"""Command-line interface. Run `tennis --help` to see the commands."""
-
 from __future__ import annotations
 
 import argparse
@@ -19,11 +17,10 @@ from tennis_game.storage import GameStorage
 
 logger = logging.getLogger(__name__)
 
-MAX_SEED = 2**63 - 1  # the largest integer SQLite can store
+MAX_SEED = 2**63 - 1  # SQLite integer limit
 
 
 def seed_value(text: str) -> int:
-    """argparse type for --seed: a whole number that fits into SQLite."""
     try:
         seed = int(text)
     except ValueError:
@@ -34,7 +31,6 @@ def seed_value(text: str) -> int:
 
 
 def positive_int(text: str) -> int:
-    """argparse type for ids and counts."""
     try:
         value = int(text)
     except ValueError:
@@ -54,7 +50,6 @@ def build_parser() -> argparse.ArgumentParser:
     )
     commands = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
 
-    # Shared by every command that works with one player.
     player = argparse.ArgumentParser(add_help=False)
     player.add_argument("-p", "--player", required=True, help="player name")
 
@@ -79,7 +74,6 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def run(args: argparse.Namespace, service: GameService, db_path: Path) -> str:
-    """Run one command and return the text to print."""
     match args.command:
         case "init":
             lines = [f"Database is ready: {db_path}"]
@@ -99,7 +93,7 @@ def run(args: argparse.Namespace, service: GameService, db_path: Path) -> str:
             return presentation.matches_text(service.matches(args.player))
         case "players":
             return presentation.players_text(service.players())
-    raise AssertionError(f"unknown command {args.command}")  # argparse rejects these earlier
+    raise AssertionError(f"unknown command {args.command}")
 
 
 def main(argv: Sequence[str] | None = None) -> int:

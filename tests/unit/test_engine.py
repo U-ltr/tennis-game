@@ -15,7 +15,6 @@ P, C = Side.PLAYER, Side.COMPUTER
 
 
 def play(state: MatchState, action: Action, *randoms: float) -> MatchState:
-    """Apply an action against a computer that always plays steady."""
     new_state, _ = apply_action(state, action, ScriptedRandom(randoms), SteadyStrategy())
     return new_state
 
@@ -80,7 +79,7 @@ def test_win_chance_never_leaves_its_limits(monkeypatch: pytest.MonkeyPatch) -> 
 def test_attack_without_enough_stamina_is_rejected() -> None:
     state = make_state(stamina=(11, 100))
     with pytest.raises(NotEnoughStaminaError, match="you have 11, it needs 12"):
-        play(state, Action.ATTACK)  # no random number needed: it fails before the draw
+        play(state, Action.ATTACK)
     assert state.stamina == Pair(11, 100)  # the old state is untouched
 
 
@@ -158,12 +157,10 @@ def test_serve_changes_after_every_game(games: tuple[int, int], server: Side) ->
 
 
 def test_tiebreak_serve_order() -> None:
-    # The player served the first game, so after eight games it is the player's turn again.
     state = make_state(games=(4, 4), first_server=P)
     servers = []
     for point in range(8):
         servers.append(state.server)
-        # Alternate the winners so that the tiebreak doesn't end.
         state = play(state, Action.STEADY, PLAYER_WINS if point % 2 == 0 else COMPUTER_WINS)
     assert servers == [P, C, C, P, P, C, C, P]
 
@@ -183,8 +180,6 @@ def test_a_rejected_action_changes_nothing() -> None:
         game.play(Action.REST)
     assert game.state is before
     assert game.turns == []
-    # The rejected action did not use a random number, so the match goes on
-    # exactly as if it had never happened.
     game.play(Action.STEADY)
     assert game.state == Game.replay(3, [Action.STEADY], SmartStrategy()).state
 

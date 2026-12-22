@@ -22,7 +22,6 @@ def test_values_come_from_the_environment() -> None:
 
 
 def test_an_empty_token_counts_as_missing() -> None:
-    # .env.example contains the line TELEGRAM_BOT_TOKEN= without a value.
     assert Settings.from_env({"TELEGRAM_BOT_TOKEN": ""}).telegram_token is None
 
 

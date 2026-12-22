@@ -39,6 +39,5 @@ def test_strategies_only_choose_from_their_options(strategy: Strategy, stamina: 
 
 
 def test_choices_matter() -> None:
-    """A sensible plan wins more often than always doing the same thing."""
     assert win_rate(SmartStrategy(), SteadyStrategy(), matches=500) > 0.5
     assert win_rate(SmartStrategy(), AggressiveStrategy(), matches=500) > 0.7

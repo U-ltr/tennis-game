@@ -1,5 +1,3 @@
-"""Settings from environment variables, so no paths or secrets live in the code."""
-
 from __future__ import annotations
 
 import logging
@@ -13,7 +11,7 @@ DEFAULT_LOG_FILE = Path("logs/tennis.log")
 
 
 class ConfigError(Exception):
-    """A setting has an invalid value."""
+    pass
 
 
 @dataclass(frozen=True)
@@ -21,7 +19,7 @@ class Settings:
     db_path: Path
     log_file: Path
     log_level: str
-    # repr=False keeps the token out of logs and tracebacks that print the settings.
+    # never print the token
     telegram_token: str | None = field(default=None, repr=False)
 
     @classmethod

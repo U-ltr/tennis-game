@@ -1,5 +1,3 @@
-"""Entry point of the Telegram bot: the `tennis-bot` command."""
-
 from __future__ import annotations
 
 import asyncio
@@ -22,7 +20,7 @@ from tennis_game.storage import GameStorage
 
 logger = logging.getLogger(__name__)
 
-# Must be longer than the long-polling timeout, which is 10 seconds in aiogram.
+# longer than the long polling timeout (10 s)
 HTTP_TIMEOUT_SECONDS = 60
 
 COMMANDS = [
@@ -35,20 +33,15 @@ COMMANDS = [
 
 
 async def run(settings: Settings, token: str, session: BaseSession | None = None) -> None:
-    """Run the bot until it is stopped. Tests pass their own `session` instead of HTTP."""
     session = session or AiohttpSession(timeout=HTTP_TIMEOUT_SECONDS)
-    # `async with` closes the HTTP session even when the start fails, for
-    # example when Telegram rejects the token.
     with GameStorage(settings.db_path) as storage:
         storage.init_schema()
         async with Bot(token, session=session) as bot:
-            # The first request to Telegram: a wrong token fails here.
             await bot.set_my_commands(COMMANDS)
             dispatcher = Dispatcher()
             dispatcher.include_router(router)
             logger.info("Bot started, database: %s", settings.db_path)
-            # Keyword arguments of start_polling reach the handlers: that is
-            # how every handler gets the same `service`.
+            # aiogram passes service to every handler
             await dispatcher.start_polling(bot, service=GameService(storage))
 
 

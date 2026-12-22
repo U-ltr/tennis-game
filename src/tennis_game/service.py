@@ -1,10 +1,3 @@
-"""Application service: the operations both interfaces call.
-
-The CLI and the Telegram bot never touch the engine or SQL directly; they call
-these methods. That is why a match started in one interface can be continued
-in the other.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -37,13 +30,11 @@ NAME_PATTERN = re.compile(r"[a-z0-9_-]{1,32}")
 class HistoryEntry:
     turn_no: int
     turn: Turn
-    state: MatchState  # the state right after this turn
+    state: MatchState
 
 
 @dataclass(frozen=True)
 class MatchView:
-    """Everything an interface needs to show one match."""
-
     player: PlayerRecord
     match: MatchRecord
     state: MatchState
@@ -85,13 +76,10 @@ class GameService:
         self._new_seed = new_seed
         self._clock = clock
 
-    # Players
-
     def players(self) -> list[PlayerRecord]:
         return self._storage.list_players()
 
     def telegram_player(self, telegram_id: int, username: str | None) -> PlayerRecord:
-        """Find the player of a Telegram user, creating one on the first visit."""
         with self._storage.transaction():
             player = self._storage.find_player_by_telegram_id(telegram_id)
             if player is not None:
@@ -104,8 +92,6 @@ class GameService:
             player = self._storage.add_player(name, self._clock(), telegram_id=telegram_id)
         logger.info("New Telegram player %s", player.name)
         return player
-
-    # Matches
 
     def start_match(self, player_name: str, seed: int | None = None) -> MatchView:
         name = normalize_name(player_name)
@@ -130,7 +116,6 @@ class GameService:
         return self._view(player, match, self._storage.list_turns(match.id))
 
     def act(self, player_name: str, action: Action) -> MatchView:
-        """Play one action in the player's current match and save the turn."""
         with self._storage.transaction():
             player = self._find_player(player_name)
             match = self._storage.active_match(player.id)
@@ -149,7 +134,6 @@ class GameService:
         return MatchView(player, match, game.state, tuple(history))
 
     def history(self, player_name: str, match_id: int | None = None) -> MatchView:
-        """A match with all its turns: the given one, or the player's latest."""
         player = self._find_player(player_name)
         if match_id is None:
             match = self._storage.latest_match(player.id)
@@ -168,8 +152,6 @@ class GameService:
             for match in self._storage.list_matches(player.id)
         ]
 
-    # Helpers
-
     def _find_player(self, player_name: str) -> PlayerRecord:
         name = normalize_name(player_name)
         player = self._storage.find_player(name)
@@ -186,7 +168,6 @@ class GameService:
     def _replay(
         self, match: MatchRecord, records: Sequence[TurnRecord]
     ) -> tuple[Game, list[HistoryEntry]]:
-        """Rebuild the match from the saved actions and check every saved result."""
         game = Game(match.seed, self._opponent, match.fmt)
         history: list[HistoryEntry] = []
         for record in records:

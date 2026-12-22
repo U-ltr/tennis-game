@@ -88,7 +88,7 @@ def test_no_points_after_the_set_is_over() -> None:
 def test_scores_are_immutable_values() -> None:
     start = Score()
     after = start.point_won_by(P)
-    assert start == Score()  # equal by value, and the old score did not change
+    assert start == Score()
     assert after != start
     with pytest.raises(dataclasses.FrozenInstanceError):
         start.winner = P  # type: ignore[misc]
@@ -101,7 +101,7 @@ def test_scores_are_immutable_values() -> None:
         ([C, C], False),
         ([P, P, P], True),  # game point
         ([C, C, C], True),  # break point when the player serves
-        ([P, P, P, C, C, C], False),  # deuce: nobody can win the game with one point
+        ([P, P, P, C, C, C], False),
         ([P, P, P, C, C, C, C], True),  # advantage
     ],
 )

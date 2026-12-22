@@ -1,8 +1,3 @@
-"""Property-based tests: Hypothesis plays thousands of random but legal matches.
-
-Whatever the player does, the rules below must always hold.
-"""
-
 from __future__ import annotations
 
 import pytest
@@ -40,7 +35,6 @@ def test_any_legal_sequence_keeps_the_rules(seed: int, choices: list[int]) -> No
         allowed = [action for action in Action if action in game.state.allowed_actions()]
         if not allowed:
             break
-        # Resign only rarely, otherwise most generated matches would be very short.
         if choice == 0:
             action = Action.RESIGN
         else:
@@ -57,5 +51,4 @@ def test_any_legal_sequence_keeps_the_rules(seed: int, choices: list[int]) -> No
         played.append(action)
         check_invariants(game.state)
 
-    # The match is fully defined by its seed and the actions.
     assert Game.replay(seed, played, SmartStrategy()).state == game.state

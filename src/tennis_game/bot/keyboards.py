@@ -1,5 +1,3 @@
-"""Inline keyboards: one button for every action the player can take right now."""
-
 from __future__ import annotations
 
 from aiogram.filters.callback_data import CallbackData
@@ -21,8 +19,6 @@ LABELS = {
 
 
 class ActionCallback(CallbackData, prefix="act"):
-    """Button data like 'act:attack', parsed back into an Action by aiogram."""
-
     action: Action
 
 

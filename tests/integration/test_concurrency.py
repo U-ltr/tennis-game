@@ -7,14 +7,10 @@ from tennis_game.rules import Action
 from tennis_game.service import GameService
 from tennis_game.storage import GameStorage
 
-MOVES = 4  # four points can't finish a game early enough to forbid saving energy
+MOVES = 4
 
 
 def test_simultaneous_moves_are_saved_one_after_another(db_path: Path) -> None:
-    """The CLI and the bot may act at the same moment, each with its own connection.
-
-    Every move must still be saved, each with its own turn number.
-    """
     with GameStorage(db_path) as storage:
         storage.init_schema()
         GameService(storage).start_match("nik", seed=11)

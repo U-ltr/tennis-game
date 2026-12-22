@@ -1,5 +1,3 @@
-"""End-to-end tests of the command line: arguments in, text and exit code out."""
-
 from __future__ import annotations
 
 import subprocess
@@ -24,7 +22,6 @@ def test_a_game_in_the_cli(capsys: pytest.CaptureFixture[str]) -> None:
     assert "Match #1: nik vs the computer" in out
     assert "Your options: attack, steady, save, resign" in out
 
-    # Every call is a separate run that opens the database again.
     code, out, _ = run(capsys, "act", "steady", "-p", "nik")
     assert code == 0
     assert out.startswith("#1 You play steady")

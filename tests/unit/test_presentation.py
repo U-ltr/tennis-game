@@ -1,5 +1,3 @@
-"""The texts both interfaces show. The states are built by hand, without a database."""
-
 from __future__ import annotations
 
 from dataclasses import replace

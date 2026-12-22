@@ -1,5 +1,3 @@
-"""SQLite storage. All SQL of the project lives in this module."""
-
 from __future__ import annotations
 
 import sqlite3
@@ -40,7 +38,6 @@ CREATE TABLE IF NOT EXISTS matches (
 CREATE UNIQUE INDEX IF NOT EXISTS one_active_match_per_player
     ON matches (player_id) WHERE status = 'in_progress';
 
--- Finds the matches of a player without scanning the whole table.
 CREATE INDEX IF NOT EXISTS matches_by_player ON matches (player_id);
 
 CREATE TABLE IF NOT EXISTS turns (
@@ -94,18 +91,11 @@ class TurnRecord:
 
 
 class GameStorage:
-    """Players, matches and turns in one SQLite file.
-
-    Use it in a `with` block so the connection is always closed.
-    """
-
     def __init__(self, path: Path, timeout: float = 5.0) -> None:
         self._path = path
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
-            # isolation_level=None switches off the implicit transactions of the
-            # sqlite3 module; transaction() below opens them explicitly. The timeout
-            # is how long to wait when another process holds the write lock.
+            # isolation_level=None: transactions are opened by hand in transaction()
             self._conn = sqlite3.connect(path, timeout=timeout, isolation_level=None)
         except (OSError, sqlite3.Error) as error:
             raise StorageError(path, error) from error
@@ -129,16 +119,12 @@ class GameStorage:
     def init_schema(self) -> None:
         try:
             self._conn.executescript(SCHEMA)
-        except sqlite3.Error as error:  # for example, the file is not a database
+        except sqlite3.Error as error:
             raise StorageError(self._path, error) from error
 
     @contextmanager
     def transaction(self) -> Iterator[None]:
-        """Run the block atomically: everything is saved, or nothing is.
-
-        BEGIN IMMEDIATE takes the write lock at the start, so the CLI and the
-        bot can't both read the same match and then both save the next turn.
-        """
+        # IMMEDIATE takes the write lock at once
         self._conn.execute("BEGIN IMMEDIATE")
         try:
             yield
@@ -146,8 +132,6 @@ class GameStorage:
             self._conn.execute("ROLLBACK")
             raise
         self._conn.execute("COMMIT")
-
-    # Players
 
     def add_player(
         self, name: str, created_at: datetime, telegram_id: int | None = None
@@ -171,8 +155,6 @@ class GameStorage:
     def list_players(self) -> list[PlayerRecord]:
         rows = self._conn.execute("SELECT * FROM players ORDER BY name")
         return [_player(row) for row in rows]
-
-    # Matches
 
     def add_match(
         self, player_id: int, seed: int, fmt: MatchFormat, created_at: datetime
@@ -224,8 +206,6 @@ class GameStorage:
             (MatchStatus.FINISHED.value, winner.value, finished_at.isoformat(), match_id),
         ).fetchone()
         return _match(row)
-
-    # Turns
 
     def add_turn(self, match_id: int, turn_no: int, turn: Turn, created_at: datetime) -> TurnRecord:
         self._conn.execute(

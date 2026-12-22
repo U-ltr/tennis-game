@@ -1,9 +1,3 @@
-"""Expected errors.
-
-Both interfaces catch GameError and show its message to the user, so every
-message here is written for a player, not for a developer.
-"""
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -12,7 +6,7 @@ from tennis_game.rules import STAMINA_CHANGE, Action, Phase
 
 
 class GameError(Exception):
-    """An expected error: wrong input, a forbidden move or an unusable database."""
+    pass
 
 
 class InvalidPlayerNameError(GameError):

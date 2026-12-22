@@ -1,5 +1,3 @@
-"""Starting the bot, with a stand-in for the Telegram HTTP API."""
-
 from __future__ import annotations
 
 from collections.abc import AsyncGenerator
@@ -19,8 +17,6 @@ WELL_FORMED_TOKEN = "123456789:AAFakeTokenForTestsOnly_abcdefghijk"
 
 
 class RejectingSession(BaseSession):
-    """Answers every request the way Telegram answers a wrong token."""
-
     def __init__(self) -> None:
         super().__init__()
         self.closed = False
@@ -39,7 +35,7 @@ class RejectingSession(BaseSession):
         raise_for_status: bool = True,
     ) -> AsyncGenerator[bytes, None]:
         raise NotImplementedError
-        yield b""  # makes this function an async generator, like the original
+        yield b""  # makes it a generator
 
     async def close(self) -> None:
         self.closed = True

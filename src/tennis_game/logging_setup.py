@@ -1,5 +1,3 @@
-"""Logging setup shared by the CLI and the bot."""
-
 from __future__ import annotations
 
 import logging.config
@@ -8,10 +6,6 @@ from typing import Any
 
 
 def configure_logging(level: str, log_file: Path, *, console: bool = False) -> None:
-    """Send log records to a file and, if asked, to stderr, but never to stdout.
-
-    The CLI prints its results to stdout, so logs must go somewhere else.
-    """
     log_file.parent.mkdir(parents=True, exist_ok=True)
     handlers: dict[str, dict[str, Any]] = {
         "file": {

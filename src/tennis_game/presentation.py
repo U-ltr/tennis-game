@@ -1,9 +1,3 @@
-"""Plain-text views shared by the CLI and the Telegram bot.
-
-These functions only format what the service returns. They never decide what
-is allowed, so both interfaces always show the same game.
-"""
-
 from __future__ import annotations
 
 from collections.abc import Iterator
@@ -74,7 +68,6 @@ def status_text(view: MatchView) -> str:
 
 
 def act_text(view: MatchView) -> str:
-    """What the last action did, followed by the new status."""
     if view.last_entry is None:
         return status_text(view)
     return f"{turn_text(view.last_entry)}\n\n{status_text(view)}"

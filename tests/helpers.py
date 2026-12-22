@@ -1,5 +1,3 @@
-"""Helpers shared by the tests."""
-
 from __future__ import annotations
 
 from collections.abc import Iterable
@@ -8,15 +6,11 @@ from tennis_game.engine import MatchState
 from tennis_game.rules import MatchFormat, Phase, Side
 from tennis_game.score import Pair, Score
 
-# random() returns a number in [0, 1); the player wins a point when it is below
-# the win chance, and every win chance lies between 0.05 and 0.95.
 PLAYER_WINS = 0.0
 COMPUTER_WINS = 0.999
 
 
 class ScriptedRandom:
-    """A random source that returns prepared numbers, so the test decides every outcome."""
-
     def __init__(self, values: Iterable[float]) -> None:
         self._values = iter(values)
 
@@ -46,7 +40,6 @@ def make_state(
 
 
 def score_after(winners: Iterable[Side], score: Score | None = None) -> Score:
-    """Play points with the given winners, starting from `score` or from 0-0."""
     score = score or Score()
     for side in winners:
         score = score.point_won_by(side)

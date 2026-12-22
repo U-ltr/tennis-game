@@ -1,5 +1,3 @@
-"""Tennis scoring for one short set. No randomness and no game logic here."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
@@ -12,12 +10,6 @@ POINT_NAMES = ("0", "15", "30", "40")
 
 @dataclass(frozen=True)
 class Pair:
-    """Two counters, one per side.
-
-    It is immutable: every change returns a new Pair, so two states can safely
-    share the same object.
-    """
-
     player: int = 0
     computer: int = 0
 
@@ -34,7 +26,7 @@ class Pair:
 class Score:
     fmt: MatchFormat = field(default_factory=MatchFormat)
     games: Pair = field(default_factory=Pair)
-    points: Pair = field(default_factory=Pair)  # points in the current game, or in the tiebreak
+    points: Pair = field(default_factory=Pair)
     winner: Side | None = None
 
     @property
@@ -59,11 +51,9 @@ class Score:
         return replace(self, points=points)
 
     def is_big_point(self) -> bool:
-        """True when the next point can win the game (or the tiebreak) for either side."""
         return any(self._wins(self.points.plus_one(side), side) for side in Side)
 
     def points_text(self) -> str:
-        """Points of the current game, the player's first: '30-15', '40-40', 'AD-40'."""
         mine, theirs = self.points.player, self.points.computer
         if self.in_tiebreak:
             return f"{mine}-{theirs}"
@@ -80,6 +70,6 @@ class Score:
     def _game_won_by(self, side: Side) -> Score:
         games = self.games.plus_one(side)
         lead = games.of(side) - games.of(side.other)
-        # Winning the tiebreak counts as winning a game and always ends the set.
+        # a tiebreak always ends the set
         set_won = self.in_tiebreak or (games.of(side) >= self.fmt.games_to_win and lead >= 2)
         return Score(self.fmt, games, Pair(), winner=side if set_won else None)
