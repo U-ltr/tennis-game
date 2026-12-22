@@ -81,11 +81,11 @@ def test_the_list_of_matches_shows_every_result() -> None:
     [
         (
             Turn(Action.ATTACK, Action.SAVE, P, 0.84),
-            "#7 You attack, the computer saves energy: point to you (84% chance).",
+            "#7 You attack, the computer saves energy: point to you, your chance was 84%.",
         ),
         (
             Turn(Action.SAVE, Action.ATTACK, C, 0.40),
-            "#7 You save energy, the computer attacks: point to the computer (40% chance).",
+            "#7 You save energy, the computer attacks: point to the computer, your chance was 40%.",
         ),
         (Turn(Action.REST), "#7 Changeover: both players rest."),
         (Turn(Action.RESIGN), "#7 You resign."),

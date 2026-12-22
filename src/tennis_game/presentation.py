@@ -91,7 +91,7 @@ def turn_text(entry: HistoryEntry) -> str:
     return (
         f"#{entry.turn_no} You {_PLAYER_MOVES[turn.action]}, "
         f"the computer {_COMPUTER_MOVES[turn.computer_tactic]}: "
-        f"point to {_who(turn.point_winner)} ({turn.win_chance:.0%} chance). "
+        f"point to {_who(turn.point_winner)}, your chance was {turn.win_chance:.0%}. "
         f"{_short_score(entry.state)}"
     )
 

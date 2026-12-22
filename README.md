@@ -82,7 +82,7 @@ Stamina: you 100, computer 100
 Your options: attack, steady, save, resign
 
 $ uv run tennis act attack -p nik
-#1 You attack, the computer plays steady: point to you (74% chance). Games 0-0, points 15-0.
+#1 You attack, the computer plays steady: point to you, your chance was 74%. Games 0-0, points 15-0.
 
 Match #3: nik vs the computer
 Games: you 0 - 0 computer | Points: 15-0 | Serving: you
