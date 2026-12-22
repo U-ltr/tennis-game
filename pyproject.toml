@@ -1,6 +1,6 @@
 [project]
 name = "tennis-game"
-version = "0.1.0"
+version = "1.0.0"
 description = "A turn-based tennis match against a computer opponent, played from a CLI or a Telegram bot."
 readme = "README.md"
 requires-python = ">=3.12"
