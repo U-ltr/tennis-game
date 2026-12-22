@@ -6,11 +6,13 @@ message here is written for a player, not for a developer.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from tennis_game.rules import STAMINA_CHANGE, Action, Phase
 
 
 class GameError(Exception):
-    """An error caused by the player's input or by the state of the game."""
+    """An expected error: wrong input, a forbidden move or an unusable database."""
 
 
 class InvalidPlayerNameError(GameError):
@@ -56,6 +58,11 @@ class NotEnoughStaminaError(GameError):
     def __init__(self, tactic: Action, stamina: int) -> None:
         needed = -STAMINA_CHANGE[tactic]
         super().__init__(f"Not enough stamina to {tactic}: you have {stamina}, it needs {needed}.")
+
+
+class StorageError(GameError):
+    def __init__(self, path: Path, reason: Exception) -> None:
+        super().__init__(f"Can't use the database '{path}': {reason}.")
 
 
 class CorruptedHistoryError(GameError):

@@ -15,6 +15,7 @@ from aiogram.utils.token import TokenValidationError
 
 from tennis_game.bot.handlers import router
 from tennis_game.config import ConfigError, Settings
+from tennis_game.errors import StorageError
 from tennis_game.logging_setup import configure_logging
 from tennis_game.service import GameService
 from tennis_game.storage import GameStorage
@@ -39,11 +40,10 @@ async def run(settings: Settings, token: str, session: BaseSession | None = None
     # `async with` closes the HTTP session even when the start fails, for
     # example when Telegram rejects the token.
     with GameStorage(settings.db_path) as storage:
+        storage.init_schema()
         async with Bot(token, session=session) as bot:
-            # The first request to Telegram: with a wrong token it fails here,
-            # before anything else is set up.
+            # The first request to Telegram: a wrong token fails here.
             await bot.set_my_commands(COMMANDS)
-            storage.init_schema()
             dispatcher = Dispatcher()
             dispatcher.include_router(router)
             logger.info("Bot started, database: %s", settings.db_path)
@@ -68,6 +68,9 @@ def main() -> int:
     configure_logging(settings.log_level, settings.log_file, console=True)
     try:
         asyncio.run(run(settings, settings.telegram_token))
+    except StorageError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
     except (TokenValidationError, TelegramUnauthorizedError):
         print("error: Telegram rejected the token, check TELEGRAM_BOT_TOKEN.", file=sys.stderr)
         return 1

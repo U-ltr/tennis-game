@@ -60,6 +60,15 @@ def test_the_bot_needs_a_token(capsys: pytest.CaptureFixture[str]) -> None:
     assert "TELEGRAM_BOT_TOKEN is not set" in capsys.readouterr().err
 
 
+def test_an_unusable_database_is_reported_before_calling_telegram(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", WELL_FORMED_TOKEN)
+    monkeypatch.setenv("TENNIS_DB_PATH", str(tmp_path))  # a folder, not a file
+    assert app.main() == 1
+    assert "Can't use the database" in capsys.readouterr().err
+
+
 def test_a_malformed_token_is_reported(
     capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:

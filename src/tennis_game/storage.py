@@ -13,6 +13,7 @@ from types import TracebackType
 from typing import Self
 
 from tennis_game.engine import Turn
+from tennis_game.errors import StorageError
 from tennis_game.rules import Action, MatchFormat, Side
 
 SCHEMA = """
@@ -99,11 +100,15 @@ class GameStorage:
     """
 
     def __init__(self, path: Path, timeout: float = 5.0) -> None:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        # isolation_level=None switches off the implicit transactions of the
-        # sqlite3 module; transaction() below opens them explicitly. The timeout
-        # is how long to wait when another process holds the write lock.
-        self._conn = sqlite3.connect(path, timeout=timeout, isolation_level=None)
+        self._path = path
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            # isolation_level=None switches off the implicit transactions of the
+            # sqlite3 module; transaction() below opens them explicitly. The timeout
+            # is how long to wait when another process holds the write lock.
+            self._conn = sqlite3.connect(path, timeout=timeout, isolation_level=None)
+        except (OSError, sqlite3.Error) as error:
+            raise StorageError(path, error) from error
         self._conn.row_factory = sqlite3.Row
         self._conn.execute("PRAGMA foreign_keys = ON")
 
@@ -122,7 +127,10 @@ class GameStorage:
         self._conn.close()
 
     def init_schema(self) -> None:
-        self._conn.executescript(SCHEMA)
+        try:
+            self._conn.executescript(SCHEMA)
+        except sqlite3.Error as error:  # for example, the file is not a database
+            raise StorageError(self._path, error) from error
 
     @contextmanager
     def transaction(self) -> Iterator[None]:

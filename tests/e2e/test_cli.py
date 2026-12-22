@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from tennis_game.cli import main
+from tennis_game.service import GameService
 
 
 def run(capsys: pytest.CaptureFixture[str], *args: str) -> tuple[int, str, str]:
@@ -63,6 +64,31 @@ def test_game_errors_go_to_stderr_with_exit_code_1(capsys: pytest.CaptureFixture
     assert code == 1
     assert out == ""
     assert err == "error: Unknown player 'ghost'. Start a match to create the player.\n"
+
+
+def test_an_unusable_database_is_reported(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    notes = tmp_path / "notes.txt"
+    notes.write_text("this is not a database")
+    for path in (tmp_path, notes):  # a folder and a file of another kind
+        code, out, err = run(capsys, "--db", str(path), "players")
+        assert code == 1
+        assert out == ""
+        assert err.startswith(f"error: Can't use the database '{path}'")
+
+
+def test_an_unexpected_error_is_short_on_screen_and_complete_in_the_log(
+    capsys: pytest.CaptureFixture[str], log_file: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken(self: GameService) -> None:
+        raise RuntimeError("a bug in the code")
+
+    monkeypatch.setattr(GameService, "players", broken)
+    code, _, err = run(capsys, "players")
+    assert code == 1
+    assert err == f"error: unexpected failure, details are in {log_file}\n"
+    assert "RuntimeError: a bug in the code" in log_file.read_text()
 
 
 def test_a_forbidden_move_is_explained(capsys: pytest.CaptureFixture[str]) -> None:
