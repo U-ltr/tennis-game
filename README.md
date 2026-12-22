@@ -41,8 +41,9 @@ States and the actions allowed in them:
 
 **Key invariant:** the score is always a valid tennis score, stamina stays
 between 0 and 100, and a match is fully determined by its seed and the
-player's actions. The database stores only the seed and the actions; every
-command replays them and checks each saved result. The invariant is tested by
+player's actions. The database keeps the seed, the actions and the result of
+every turn, but no score and no stamina: those are always calculated by replaying
+the match, and each saved result is checked on the way. The invariant is tested by
 `tests/unit/test_invariants.py` (Hypothesis plays random legal matches and
 checks the rules after every turn), by the scoring tests in
 `tests/unit/test_score.py` and by `test_a_changed_history_is_detected`.
@@ -197,7 +198,7 @@ GitHub Actions runs the same four commands on every push and pull request
 
 - **Unit** (`tests/unit`): scoring (deuce, advantage, 4-3, tiebreak), win chances,
   stamina, changeovers, serve order in the tiebreak, actions after the match,
-  strategies, replay from a seed.
+  strategies, replay from a seed, the texts for the player, the settings.
 - **Property-based** (`test_invariants.py`): Hypothesis generates sequences of
   legal moves; after every move the invariants must hold, every forbidden action
   must be rejected without changing the state, and the replay must give the same match.
@@ -209,8 +210,10 @@ GitHub Actions runs the same four commands on every push and pull request
   `CallbackQuery` objects instead of the Telegram API.
 
 Randomness, seeds and time are passed in from outside (`ScriptedRandom`, fixed
-seeds, a frozen clock), so the tests never depend on luck, the network or the
-current date. Every test gets its own temporary database and log file.
+seeds, a frozen clock), so the tests don't depend on luck, the network or the
+current date. Only Hypothesis tries new examples on every run; when one fails, it
+prints the smallest example that still fails. Every test gets its own temporary
+database and log file.
 
 ## Profiling
 
@@ -250,6 +253,12 @@ turn and reported an error".
 - **Immutable values and one mutable object.** `Pair`, `Score`, `MatchState` and
   `Turn` are frozen dataclasses compared by value. `Game` is the only object that
   changes: it holds the current state and the random generator.
+- **Object lifecycles and references.** `GameStorage` lives inside a `with`
+  block, which closes the connection. A `Game` lives for one command: it is
+  rebuilt from the database, plays one move and is thrown away. States are values:
+  `replace(state, phase=...)` creates a new `MatchState`, but its `score` and
+  `stamina` still refer to the same objects as in the old state. Sharing them is
+  safe because nobody can change them.
 - **Randomness and the opponent are dependencies.** The engine takes any object
   with `random()` and any object with `choose()` (both are `Protocol`s), so the
   tests can script every point.
@@ -273,13 +282,13 @@ turn and reported an error".
 
 | Topic | Where in the project |
 |---|---|
-| Object model and OOP | Frozen dataclasses with value equality (`Pair`, `Score`, `MatchState`, `Turn`); invariants checked in `MatchFormat.__post_init__` and the engine; `default_factory` and separate turn lists avoid shared state (`test_games_do_not_share_their_turn_lists`); `Game` lives through a match, `GameStorage` is opened and closed with `with`; `dataclasses.replace` shares unchanged parts between states, which is safe because they are immutable |
+| Object model and OOP | Frozen dataclasses with value equality (`Pair`, `Score`, `MatchState`, `Turn`); invariants checked in `MatchFormat.__post_init__` and the engine; `default_factory` and separate turn lists avoid shared state (`test_games_do_not_share_their_turn_lists`); lifecycles and an example with references are described in the design decisions |
 | Composition and polymorphism | `GameService` is composed of storage, a strategy, a seed source and a clock; `Strategy` and `RandomSource` are Protocols with several implementations (`SteadyStrategy`, `AggressiveStrategy`, `SmartStrategy`; `random.Random`, `ScriptedRandom`); `StrEnum` for sides, actions and phases; inheritance only for exceptions |
 | Collections and protocols | `frozenset` for allowed actions (O(1) lookup), read-only rule tables with `MappingProxyType`, tuples for history; generators `simulate()` and `history_lines()`; an iterator inside `ScriptedRandom`; context managers `GameStorage` and `transaction()`; decorators `@dataclass`, `@property`, `@contextmanager`, `replies_on_game_error`. Costs: `act` is O(turns of one match), `matches` is O(all turns of the player), every SQL lookup goes through a primary key or an index (checked with `EXPLAIN QUERY PLAN`) |
 | Modules and packages | `src` layout, package `tennis_game` with the `bot` subpackage, entry points `tennis` and `tennis-bot`, `python -m tennis_game`; nothing runs on import |
 | Environments and dependencies | `pyproject.toml`, `uv.lock`, `requires-python >= 3.12`, `.python-version`; development tools in a separate `dev` dependency group |
 | Typing and analysis | `mypy --strict` for src, tests and scripts; `ruff` as linter and formatter; configuration in `pyproject.toml`. Exceptions: one `# type: ignore[misc]` in a test that checks that a frozen dataclass can't be changed, and `cast` for the fake Telegram objects in tests and inside the bot decorator |
-| Errors and resources | `GameError` hierarchy with messages for players; argparse validation; exit codes 0/1/2; connections closed by context managers; transactions roll back on errors; Telegram HTTP timeout 60 s, SQLite lock timeout 5 s, subprocess timeout in the tests |
+| Errors and resources | `GameError` hierarchy with messages for players; low-level errors are translated with `raise ... from` (`StorageError`, `CorruptedHistoryError`); argparse validation; exit codes 0/1/2; connections closed by context managers; transactions roll back on errors; Telegram HTTP timeout 60 s, SQLite lock timeout 5 s, subprocess timeout in the tests |
 | Testing and debugging | pytest with fixtures, unit, integration and end-to-end tests, Hypothesis, fakes for randomness and Telegram; the bug story above with its regression test |
 | Logging | `logging.config.dictConfig`, the level from `TENNIS_LOG_LEVEL`, logs to a file and never to stdout; the token is never logged (`Settings` hides it from `repr`) |
 | Profiling | `scripts/profile_matches.py` and [docs/profiling.md](docs/profiling.md) |
@@ -298,7 +307,8 @@ turn and reported an error".
 - The bot calls SQLite synchronously from async handlers. That is fine for a
   small bot but would need a thread pool for many users.
 - Timestamps are stored in UTC; there are no time zones.
-- In the tiebreak the players don't change ends every six points.
+- Changeovers are simplified: the players also rest at the first one, which the
+  official rules don't allow, and they don't change ends during the tiebreak.
 
 ## Credits
 
