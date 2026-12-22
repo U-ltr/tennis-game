@@ -55,8 +55,10 @@ def buttons(markup: InlineKeyboardMarkup) -> list[str | None]:
     return [button.callback_data for row in markup.inline_keyboard for button in row]
 
 
-async def press(callback: FakeCallback, action: Action, service: GameService) -> None:
-    data = ActionCallback(action=action)
+async def press(
+    callback: FakeCallback, action: Action, service: GameService, match_id: int = 1
+) -> None:
+    data = ActionCallback(match_id=match_id, action=action)
     await handlers.act(as_callback(callback), callback_data=data, service=service)
 
 
@@ -74,7 +76,7 @@ async def test_new_match_shows_the_score_and_the_action_buttons(service: GameSer
     await handlers.new_match(as_message(message), service=service)
     text, markup = message.answers[0]
     assert text.startswith("Match #1: nik vs the computer")
-    assert buttons(markup) == ["act:attack", "act:steady", "act:save", "act:resign"]
+    assert buttons(markup) == ["act:1:attack", "act:1:steady", "act:1:save", "act:1:resign"]
 
 
 async def test_a_button_plays_a_point_and_updates_the_scoreboard(service: GameService) -> None:
@@ -103,7 +105,7 @@ async def test_status_shows_the_match_with_its_buttons(service: GameService) -> 
     await handlers.status(as_message(message), service=service)
     text, markup = message.answers[-1]
     assert "Stamina: you 98" in text
-    assert buttons(markup) == ["act:attack", "act:steady", "act:save", "act:resign"]
+    assert buttons(markup) == ["act:1:attack", "act:1:steady", "act:1:save", "act:1:resign"]
 
 
 async def test_status_and_history_without_a_match(service: GameService) -> None:
@@ -152,6 +154,23 @@ async def test_a_button_on_an_old_message_does_not_play_a_turn(service: GameServ
     await press(callback, Action.STEADY, service)
     assert callback.answers == ["This message is too old, send /status to continue."]
     assert service.current_match("nik").history == ()
+
+
+async def test_a_button_of_a_finished_match_does_not_play_in_the_next_one(
+    service: GameService,
+) -> None:
+    message = FakeMessage()
+    await handlers.new_match(as_message(message), service=service)
+    service.act("nik", Action.RESIGN)
+    service.start_match("nik")
+    callback = FakeCallback(message)
+
+    await press(callback, Action.STEADY, service, match_id=1)
+    assert callback.answers == ["This button is from match #1. Send /status to continue."]
+    assert service.current_match("nik").history == ()
+
+    await press(callback, Action.STEADY, service, match_id=2)
+    assert len(service.current_match("nik").history) == 1
 
 
 async def test_a_match_started_in_telegram_continues_in_the_cli(
