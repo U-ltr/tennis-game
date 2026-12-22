@@ -16,7 +16,7 @@ Before every point you choose a tactic:
 | save   | -10%       | +8      |
 
 - The server wins 62% of points when both play steady. The computer's bonus counts against you.
-- Stamina is between 0 and 100. Below 20 you lose 8% of your chance.
+- Stamina is between 0 and 100. You can't use a tactic you can't pay for. Below 20 you lose 8% of your chance.
 - After games 1, 3, 5 and 7 there is a changeover: only rest (+20) or resign.
 - After the match nothing is allowed.
 
@@ -101,7 +101,7 @@ temporary database and fake Telegram objects.
 | Typing | strict mypy; one `type: ignore` in a test that changes a frozen object on purpose, `cast` for fake Telegram objects |
 | Errors | `GameError` for the player, everything else goes to the log; timeouts for Telegram and SQLite |
 | Tests | unit, integration, end to end, Hypothesis |
-| Logging | file only, level from a variable, the token is never printed |
+| Logging | to a file, the bot also shows it in its terminal; level from a variable; the token is never printed |
 | Profiling | see below |
 | Git | `dev` branch, pull request to `main`, tag |
 
