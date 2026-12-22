@@ -14,6 +14,7 @@ from typing import Any, cast
 import pytest
 from aiogram import Bot, Dispatcher
 from aiogram.client.session.base import BaseSession
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.methods import AnswerCallbackQuery, EditMessageText, SendMessage
 from aiogram.methods.base import TelegramMethod, TelegramType
 from aiogram.types import CallbackQuery, Chat, Message, Update, User
@@ -33,10 +34,13 @@ class RecordingSession(BaseSession):
     def __init__(self) -> None:
         super().__init__()
         self.requests: list[TelegramMethod[Any]] = []
+        self.press_is_too_old = False
 
     async def make_request(
         self, bot: Bot, method: TelegramMethod[TelegramType], timeout: int | None = None
     ) -> TelegramType:
+        if self.press_is_too_old and isinstance(method, AnswerCallbackQuery):
+            raise TelegramBadRequest(method=method, message="query is too old")
         self.requests.append(method)
         return cast(TelegramType, True)  # the handlers don't look at what the API returns
 
@@ -116,6 +120,17 @@ async def test_a_forbidden_button_is_answered_with_the_reason(
     answer = session.requests[-1]
     assert isinstance(answer, AnswerCallbackQuery)
     assert answer.text == "You can't rest now: you can only rest at a changeover."
+
+
+async def test_a_button_pressed_while_the_bot_was_off_plays_one_point(
+    dispatcher: Dispatcher, bot: Bot, session: RecordingSession, service: GameService
+) -> None:
+    await dispatcher.feed_update(bot, text_update("/new"), service=service)
+    # After a restart the bot gets the old press, but Telegram no longer takes an answer to it.
+    session.press_is_too_old = True
+    await dispatcher.feed_update(bot, button_update("act:steady"), service=service)
+    assert isinstance(session.requests[-1], EditMessageText)
+    assert len(service.current_match("nik").history) == 1
 
 
 async def test_other_text_gets_a_hint(

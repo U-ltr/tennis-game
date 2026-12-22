@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import functools
 from collections.abc import Awaitable, Callable
+from contextlib import suppress
 from typing import Any, Protocol, cast
 
 from aiogram import F, Router
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command, CommandStart
 from aiogram.types import CallbackQuery, InaccessibleMessage, Message, User
 
@@ -17,7 +19,9 @@ from tennis_game.service import GameService
 
 router = Router(name="tennis")
 
-HISTORY_TURNS = 15  # a whole match would not fit into one Telegram message
+# A Telegram message holds at most 4096 characters, so long lists are cut.
+HISTORY_TURNS = 15
+MATCHES_SHOWN = 20
 
 
 class _Answerable(Protocol):
@@ -69,7 +73,7 @@ async def new_match_button(callback: CallbackQuery, service: GameService) -> Non
     message = _button_message(callback)
     view = service.start_match(_player_name(callback.from_user, service))
     await message.edit_text(presentation.status_text(view), reply_markup=match_keyboard(view.state))
-    await callback.answer()
+    await _stop_spinner(callback)
 
 
 @router.message(Command("status"))
@@ -85,7 +89,7 @@ async def act(callback: CallbackQuery, callback_data: ActionCallback, service: G
     message = _button_message(callback)
     view = service.act(_player_name(callback.from_user, service), callback_data.action)
     await message.edit_text(presentation.act_text(view), reply_markup=match_keyboard(view.state))
-    await callback.answer()
+    await _stop_spinner(callback)
 
 
 @router.message(Command("history"))
@@ -99,7 +103,7 @@ async def history(message: Message, service: GameService) -> None:
 @replies_on_game_error
 async def matches(message: Message, service: GameService) -> None:
     views = service.matches(_player_name(message.from_user, service))
-    await message.answer(presentation.matches_text(views))
+    await message.answer(presentation.matches_text(views[-MATCHES_SHOWN:]))
 
 
 @router.message()
@@ -117,3 +121,13 @@ def _button_message(callback: CallbackQuery) -> Message:
     if message is None or isinstance(message, InaccessibleMessage):
         raise GameError("This message is too old, send /status to continue.")
     return message
+
+
+async def _stop_spinner(callback: CallbackQuery) -> None:
+    """Tell Telegram that the press is handled, so the button stops loading.
+
+    A button pressed while the bot was off can be too old for an answer. The
+    move is saved and shown by then, so there is nothing left to do.
+    """
+    with suppress(TelegramBadRequest):
+        await callback.answer()

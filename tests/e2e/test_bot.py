@@ -106,11 +106,33 @@ async def test_game_errors_are_answered_instead_of_raised(service: GameService) 
     assert message.edits == []
 
 
-async def test_status_without_a_match(service: GameService) -> None:
+async def test_status_shows_the_match_with_its_buttons(service: GameService) -> None:
     message = FakeMessage()
-    await handlers.start(as_message(message), service=service)
+    await handlers.new_match(as_message(message), service=service)
+    service.act("nik", Action.STEADY)
     await handlers.status(as_message(message), service=service)
-    assert message.answers[-1][0] == "nik has no match in progress."
+    text, markup = message.answers[-1]
+    assert "Stamina: you 98" in text
+    assert buttons(markup) == ["act:attack", "act:steady", "act:save", "act:resign"]
+
+
+async def test_status_and_history_without_a_match(service: GameService) -> None:
+    message = FakeMessage()
+    await handlers.status(as_message(message), service=service)
+    await handlers.history(as_message(message), service=service)
+    assert [text for text, _ in message.answers] == ["nik has no match in progress."] * 2
+
+
+async def test_matches_shows_only_the_latest_ones(service: GameService) -> None:
+    service.telegram_player(1, "nik")
+    for _ in range(25):
+        service.start_match("nik")
+        service.act("nik", Action.RESIGN)
+    message = FakeMessage()
+    await handlers.matches(as_message(message), service=service)
+    lines = message.answers[0][0].splitlines()
+    assert len(lines) == handlers.MATCHES_SHOWN
+    assert lines[-1].startswith("#25 ")
 
 
 async def test_new_match_button_after_resigning(service: GameService) -> None:
