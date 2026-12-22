@@ -47,12 +47,27 @@ def test_win_chance_depends_on_the_serve_and_the_tactic(
     assert win_chance(state, tactic, Action.STEADY) == pytest.approx(expected)
 
 
-def test_a_tired_player_has_a_smaller_chance() -> None:
-    fresh = make_state()
-    tired = make_state(stamina=(rules.TIRED_BELOW - 1, 100))
-    fresh_chance = win_chance(fresh, Action.STEADY, Action.STEADY)
-    tired_chance = win_chance(tired, Action.STEADY, Action.STEADY)
-    assert tired_chance == pytest.approx(fresh_chance - rules.TIRED_PENALTY)
+@pytest.mark.parametrize(
+    ("computer_tactic", "expected"),
+    [(Action.ATTACK, 0.50), (Action.STEADY, 0.62), (Action.SAVE, 0.72)],
+)
+def test_the_computers_tactic_counts_against_the_player(
+    computer_tactic: Action, expected: float
+) -> None:
+    assert win_chance(make_state(), Action.STEADY, computer_tactic) == pytest.approx(expected)
+
+
+@pytest.mark.parametrize(
+    ("stamina", "expected"),
+    [
+        ((20, 20), 0.62),  # nobody is tired yet
+        ((19, 100), 0.54),  # the player is tired
+        ((100, 19), 0.70),  # the computer is tired
+    ],
+)
+def test_a_tired_side_loses_win_chance(stamina: tuple[int, int], expected: float) -> None:
+    state = make_state(stamina=stamina)
+    assert win_chance(state, Action.STEADY, Action.STEADY) == pytest.approx(expected)
 
 
 def test_win_chance_never_leaves_its_limits(monkeypatch: pytest.MonkeyPatch) -> None:
