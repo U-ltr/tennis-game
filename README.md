@@ -4,6 +4,9 @@ Python 1 final project, topic 10 (Game Bot). A short tennis set against the
 computer, point by point, in the terminal or in a Telegram bot. Both use the same
 database, so a match can be continued in either of them.
 
+I have played tennis since I was five and I still play every weekend. I wanted to
+understand how a match really works and to see if I could put that into a small game.
+
 ## Rules
 
 The first to 4 games with a two-game lead wins, at 4-4 there is a tiebreak to 7.
@@ -16,7 +19,7 @@ Before every point you choose a tactic:
 | save   | -10%       | +8      |
 
 - The server wins 62% of points when both play steady. The computer's bonus counts against you.
-- Stamina is between 0 and 100. Below 20 you lose 8% of your chance.
+- Stamina is between 0 and 100. You can't use a tactic you can't pay for. Below 20 you lose 8% of your chance.
 - After games 1, 3, 5 and 7 there is a changeover: only rest (+20) or resign.
 - After the match nothing is allowed.
 
@@ -101,7 +104,7 @@ temporary database and fake Telegram objects.
 | Typing | strict mypy; one `type: ignore` in a test that changes a frozen object on purpose, `cast` for fake Telegram objects |
 | Errors | `GameError` for the player, everything else goes to the log; timeouts for Telegram and SQLite |
 | Tests | unit, integration, end to end, Hypothesis |
-| Logging | file only, level from a variable, the token is never printed |
+| Logging | to a file, the bot also shows it in its terminal; level from a variable; the token is never printed |
 | Profiling | see below |
 | Git | `dev` branch, pull request to `main`, tag |
 
@@ -134,6 +137,11 @@ test: `test_a_button_on_an_old_message_does_not_play_a_turn`.
 - if the rules change, old matches can't be replayed
 - the bot works only while it runs on a computer
 - the players rest at the first changeover too, which real rules don't allow
+
+## What I would add
+
+More visuals. Now it looks a bit plain, like playing against a machine one move at a
+time. I like it, but a game for many people would still need a lot of work.
 
 ## Credits
 
