@@ -1,11 +1,9 @@
-"""Telegram handlers: they turn updates into service calls and the results into messages."""
-
 from __future__ import annotations
 
 import functools
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
-from typing import Any, Protocol, cast
+from typing import Any
 
 from aiogram import F, Router
 from aiogram.exceptions import TelegramBadRequest
@@ -19,31 +17,23 @@ from tennis_game.service import GameService
 
 router = Router(name="tennis")
 
-# A Telegram message holds at most 4096 characters, so long lists are cut.
+# a Telegram message holds up to 4096 characters
 HISTORY_TURNS = 15
 MATCHES_SHOWN = 20
 
 
-class _Answerable(Protocol):
-    """Both Message and CallbackQuery have answer(text)."""
-
-    def answer(self, text: str) -> Awaitable[Any]: ...
+Handler = Callable[..., Awaitable[None]]
 
 
-def replies_on_game_error[H: Callable[..., Awaitable[None]]](handler: H) -> H:
-    """Answer expected game errors with their message instead of failing the update.
-
-    Without it every handler would need the same try/except block.
-    """
-
+def replies_on_game_error(handler: Handler) -> Handler:
     @functools.wraps(handler)
-    async def wrapper(event: _Answerable, *args: Any, **kwargs: Any) -> None:
+    async def wrapper(event: Any, *args: Any, **kwargs: Any) -> None:
         try:
             await handler(event, *args, **kwargs)
         except GameError as error:
             await event.answer(str(error))
 
-    return cast(H, wrapper)
+    return wrapper
 
 
 def _player_name(user: User | None, service: GameService) -> str:
@@ -86,6 +76,7 @@ async def status(message: Message, service: GameService) -> None:
 @router.callback_query(ActionCallback.filter())
 @replies_on_game_error
 async def act(callback: CallbackQuery, callback_data: ActionCallback, service: GameService) -> None:
+    # check the message first, save the move after that
     message = _button_message(callback)
     view = service.act(_player_name(callback.from_user, service), callback_data.action)
     await message.edit_text(presentation.act_text(view), reply_markup=match_keyboard(view.state))
@@ -112,11 +103,6 @@ async def unknown(message: Message) -> None:
 
 
 def _button_message(callback: CallbackQuery) -> Message:
-    """The message with the pressed button; the bot edits it as a live scoreboard.
-
-    Handlers call this before the service: if the message can't be edited, the
-    move must not be made either (see the bug story in the README).
-    """
     message = callback.message
     if message is None or isinstance(message, InaccessibleMessage):
         raise GameError("This message is too old, send /status to continue.")
@@ -124,10 +110,6 @@ def _button_message(callback: CallbackQuery) -> Message:
 
 
 async def _stop_spinner(callback: CallbackQuery) -> None:
-    """Tell Telegram that the press is handled, so the button stops loading.
-
-    A button pressed while the bot was off can be too old for an answer. The
-    move is saved and shown by then, so there is nothing left to do.
-    """
+    # an old press can't be answered any more
     with suppress(TelegramBadRequest):
         await callback.answer()

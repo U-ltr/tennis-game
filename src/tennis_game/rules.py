@@ -1,15 +1,7 @@
-"""Game rules: sides, actions, phases and the numbers that balance the game.
-
-Everything that decides what is allowed lives here, so the engine, the CLI and
-the bot all read the same rules.
-"""
-
 from __future__ import annotations
 
-from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
-from types import MappingProxyType
 from typing import Final
 
 
@@ -31,50 +23,35 @@ class Action(StrEnum):
 
 
 class Phase(StrEnum):
-    POINT = "point"  # the next point is about to be played
-    CHANGEOVER = "changeover"  # players change ends and rest
-    FINISHED = "finished"  # the match is over, nothing is allowed
+    POINT = "point"
+    CHANGEOVER = "changeover"
+    FINISHED = "finished"
 
 
-# Tactics are the actions that play a point.
 TACTICS: Final = frozenset({Action.ATTACK, Action.STEADY, Action.SAVE})
 
-ALLOWED_ACTIONS: Final[Mapping[Phase, frozenset[Action]]] = MappingProxyType(
-    {
-        Phase.POINT: TACTICS | {Action.RESIGN},
-        Phase.CHANGEOVER: frozenset({Action.REST, Action.RESIGN}),
-        Phase.FINISHED: frozenset(),
-    }
-)
+ALLOWED_ACTIONS: Final[dict[Phase, frozenset[Action]]] = {
+    Phase.POINT: TACTICS | {Action.RESIGN},
+    Phase.CHANGEOVER: frozenset({Action.REST, Action.RESIGN}),
+    Phase.FINISHED: frozenset(),
+}
 
 MAX_STAMINA: Final = 100
 
-# How one point played with a tactic changes stamina. A tactic is only possible
-# when stamina stays at zero or above, so stamina never becomes negative.
-STAMINA_CHANGE: Final[Mapping[Action, int]] = MappingProxyType(
-    {Action.ATTACK: -12, Action.STEADY: -2, Action.SAVE: +8}
-)
-REST_RECOVERY: Final = 20  # both players recover this much at a changeover
+STAMINA_CHANGE: Final = {Action.ATTACK: -12, Action.STEADY: -2, Action.SAVE: 8}
+REST_RECOVERY: Final = 20
 
-# The server wins 62% of points when both players play steady.
+# for the server, when both play steady
 SERVE_WIN_CHANCE: Final = 0.62
-TACTIC_BONUS: Final[Mapping[Action, float]] = MappingProxyType(
-    {Action.ATTACK: 0.12, Action.STEADY: 0.0, Action.SAVE: -0.10}
-)
-TIRED_BELOW: Final = 20  # with less stamina than this a player is tired...
-TIRED_PENALTY: Final = 0.08  # ...and loses this much chance to win a point
+TACTIC_BONUS: Final = {Action.ATTACK: 0.12, Action.STEADY: 0.0, Action.SAVE: -0.10}
+TIRED_BELOW: Final = 20
+TIRED_PENALTY: Final = 0.08
 MIN_WIN_CHANCE: Final = 0.05
 MAX_WIN_CHANCE: Final = 0.95
 
 
 @dataclass(frozen=True)
 class MatchFormat:
-    """One short set: the first to `games_to_win` games with a two-game lead wins.
-
-    At `games_to_win` games all, a tiebreak to `tiebreak_points` (also won by two
-    points) decides the set.
-    """
-
     games_to_win: int = 4
     tiebreak_points: int = 7
 
