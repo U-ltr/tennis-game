@@ -15,6 +15,7 @@ from tennis_game.errors import (
     InvalidPlayerNameError,
     MatchNotFoundError,
     NoActiveMatchError,
+    OldMatchError,
     PlayerNotFoundError,
 )
 from tennis_game.rules import Action, MatchFormat
@@ -115,12 +116,14 @@ class GameService:
             raise NoActiveMatchError(player.name)
         return self._view(player, match, self._storage.list_turns(match.id))
 
-    def act(self, player_name: str, action: Action) -> MatchView:
+    def act(self, player_name: str, action: Action, match_id: int | None = None) -> MatchView:
         with self._storage.transaction():
             player = self._find_player(player_name)
             match = self._storage.active_match(player.id)
             if match is None:
                 raise NoActiveMatchError(player.name)
+            if match_id is not None and match_id != match.id:
+                raise OldMatchError(match_id)
             game, history = self._replay(match, self._storage.list_turns(match.id))
             turn = game.play(action)
             turn_no = len(history) + 1

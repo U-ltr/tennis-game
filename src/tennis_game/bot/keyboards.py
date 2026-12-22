@@ -4,8 +4,8 @@ from aiogram.filters.callback_data import CallbackData
 from aiogram.types import InlineKeyboardMarkup
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
-from tennis_game.engine import MatchState
 from tennis_game.rules import Action, Phase
+from tennis_game.service import MatchView
 
 NEW_MATCH = "new_match"
 
@@ -19,17 +19,19 @@ LABELS = {
 
 
 class ActionCallback(CallbackData, prefix="act"):
+    match_id: int
     action: Action
 
 
-def match_keyboard(state: MatchState) -> InlineKeyboardMarkup:
-    if state.phase is Phase.FINISHED:
+def match_keyboard(view: MatchView) -> InlineKeyboardMarkup:
+    if view.state.phase is Phase.FINISHED:
         return new_match_keyboard()
-    allowed = state.allowed_actions()
+    allowed = view.state.allowed_actions()
     builder = InlineKeyboardBuilder()
     for action in Action:
         if action in allowed:
-            builder.button(text=LABELS[action], callback_data=ActionCallback(action=action))
+            data = ActionCallback(match_id=view.match.id, action=action)
+            builder.button(text=LABELS[action], callback_data=data)
     builder.adjust(3)
     return builder.as_markup()
 

@@ -31,6 +31,11 @@ class ActiveMatchExistsError(GameError):
         )
 
 
+class OldMatchError(GameError):
+    def __init__(self, match_id: int) -> None:
+        super().__init__(f"This button is from match #{match_id}. Send /status to continue.")
+
+
 class MatchNotFoundError(GameError):
     def __init__(self, match_id: int) -> None:
         super().__init__(f"Match #{match_id} not found for this player.")

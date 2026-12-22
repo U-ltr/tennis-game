@@ -54,7 +54,7 @@ async def start(message: Message, service: GameService) -> None:
 @replies_on_game_error
 async def new_match(message: Message, service: GameService) -> None:
     view = service.start_match(_player_name(message.from_user, service))
-    await message.answer(presentation.status_text(view), reply_markup=match_keyboard(view.state))
+    await message.answer(presentation.status_text(view), reply_markup=match_keyboard(view))
 
 
 @router.callback_query(F.data == NEW_MATCH)
@@ -62,7 +62,7 @@ async def new_match(message: Message, service: GameService) -> None:
 async def new_match_button(callback: CallbackQuery, service: GameService) -> None:
     message = _button_message(callback)
     view = service.start_match(_player_name(callback.from_user, service))
-    await message.edit_text(presentation.status_text(view), reply_markup=match_keyboard(view.state))
+    await message.edit_text(presentation.status_text(view), reply_markup=match_keyboard(view))
     await _stop_spinner(callback)
 
 
@@ -70,7 +70,7 @@ async def new_match_button(callback: CallbackQuery, service: GameService) -> Non
 @replies_on_game_error
 async def status(message: Message, service: GameService) -> None:
     view = service.current_match(_player_name(message.from_user, service))
-    await message.answer(presentation.status_text(view), reply_markup=match_keyboard(view.state))
+    await message.answer(presentation.status_text(view), reply_markup=match_keyboard(view))
 
 
 @router.callback_query(ActionCallback.filter())
@@ -78,8 +78,9 @@ async def status(message: Message, service: GameService) -> None:
 async def act(callback: CallbackQuery, callback_data: ActionCallback, service: GameService) -> None:
     # check the message first, save the move after that
     message = _button_message(callback)
-    view = service.act(_player_name(callback.from_user, service), callback_data.action)
-    await message.edit_text(presentation.act_text(view), reply_markup=match_keyboard(view.state))
+    name = _player_name(callback.from_user, service)
+    view = service.act(name, callback_data.action, match_id=callback_data.match_id)
+    await message.edit_text(presentation.act_text(view), reply_markup=match_keyboard(view))
     await _stop_spinner(callback)
 
 

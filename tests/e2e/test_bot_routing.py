@@ -93,7 +93,7 @@ async def test_a_button_plays_a_point(
     dispatcher: Dispatcher, bot: Bot, session: RecordingSession, service: GameService
 ) -> None:
     await dispatcher.feed_update(bot, text_update("/new"), service=service)
-    await dispatcher.feed_update(bot, button_update("act:steady"), service=service)
+    await dispatcher.feed_update(bot, button_update("act:1:steady"), service=service)
     edit, answer = session.requests[1:]
     assert isinstance(edit, EditMessageText)
     assert edit.text is not None  # aiogram types text as optional for edits
@@ -106,7 +106,7 @@ async def test_a_forbidden_button_is_answered_with_the_reason(
     dispatcher: Dispatcher, bot: Bot, session: RecordingSession, service: GameService
 ) -> None:
     await dispatcher.feed_update(bot, text_update("/new"), service=service)
-    await dispatcher.feed_update(bot, button_update("act:rest"), service=service)
+    await dispatcher.feed_update(bot, button_update("act:1:rest"), service=service)
     answer = session.requests[-1]
     assert isinstance(answer, AnswerCallbackQuery)
     assert answer.text == "You can't rest now: you can only rest at a changeover."
@@ -117,7 +117,7 @@ async def test_a_button_pressed_while_the_bot_was_off_plays_one_point(
 ) -> None:
     await dispatcher.feed_update(bot, text_update("/new"), service=service)
     session.press_is_too_old = True
-    await dispatcher.feed_update(bot, button_update("act:steady"), service=service)
+    await dispatcher.feed_update(bot, button_update("act:1:steady"), service=service)
     assert isinstance(session.requests[-1], EditMessageText)
     assert len(service.current_match("nik").history) == 1
 
